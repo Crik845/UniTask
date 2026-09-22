@@ -1892,6 +1892,15 @@ body.schedule-fullscreen-open{
 
         <button
             type="button"
+            class="btn danger"
+            id="deleteTaskModalBtn"
+            style="display:none;margin-right:auto"
+            onclick="deleteTask(editingTaskId)">
+            Eliminar tarea
+        </button>
+
+        <button
+            type="button"
             class="btn"
             onclick="closeTaskModal()">
             Cancelar
@@ -2201,6 +2210,7 @@ let responsibles = JSON.parse(localStorage.getItem(RESPONSIBLE_KEY) || "[]");
 let scheduleEntries = JSON.parse(localStorage.getItem(SCHEDULE_KEY) || "[]");
 let cloudReady = false;
 let cloudSyncTimer = null;
+const pendingTaskDeletions = new Set();
 
 let currentView = "dashboard";
 let editingTaskId = null;
@@ -2444,7 +2454,9 @@ async function refreshFromCloud(){
         const responsibleCloud = await loadCloudResponsiblesOptional();
 
         const nextCourses = (cloudCourses || []).map(courseFromDb);
-        const nextTasks = (cloudTasks || []).map(taskFromDb);
+        const nextTasks = (cloudTasks || [])
+            .map(taskFromDb)
+            .filter(task => !pendingTaskDeletions.has(task.id));
         let nextResponsibles = responsibles;
 
         if(responsibleCloud.available){
@@ -3367,6 +3379,13 @@ function openTaskModal(task=null){
     editingTaskId =
         task ? task.id : null;
 
+    const deleteTaskModalBtn =
+        document.getElementById("deleteTaskModalBtn");
+
+    if(deleteTaskModalBtn){
+        deleteTaskModalBtn.style.display = task ? "" : "none";
+    }
+
     document
         .getElementById("taskModalTitle")
         .textContent =
@@ -3431,6 +3450,13 @@ function closeTaskModal(){
         .reset();
 
     editingTaskId = null;
+
+    const deleteTaskModalBtn =
+        document.getElementById("deleteTaskModalBtn");
+
+    if(deleteTaskModalBtn){
+        deleteTaskModalBtn.style.display = "none";
+    }
 
     document
         .getElementById("taskDialog")
@@ -3565,21 +3591,52 @@ function confirmDeletion(elementName){
     return secondConfirmation;
 }
 
-function deleteTask(taskId){
+async function deleteTask(taskId){
 
     const task = tasks.find(t => t.id === taskId);
 
     if(!task){
-        return;
+        return false;
     }
 
     if(!confirmDeletion(`la tarea ${task.name}`)){
-        return;
+        return false;
     }
+
+    // Evita que una actualización automática desde Supabase vuelva a mostrar
+    // temporalmente la tarea mientras se completa su eliminación en la nube.
+    pendingTaskDeletions.add(taskId);
 
     tasks = tasks.filter(t => t.id !== taskId);
     save();
+
+    // Si la tarea se elimina desde su ventana de edición, se cierra antes de
+    // volver a dibujar la vista para mantener una experiencia consistente.
+    const taskDialog = document.getElementById("taskDialog");
+    if(taskDialog?.open && editingTaskId === taskId){
+        closeTaskModal();
+    }
+
     render();
+
+    if(cloudReady){
+        try{
+            await supabaseRequest(
+                `tasks?id=eq.${encodeURIComponent(taskId)}`,
+                {method:"DELETE", headers:{"Prefer":"return=minimal"}}
+            );
+            pendingTaskDeletions.delete(taskId);
+        }catch(error){
+            // save() ya dejó programada una sincronización completa como respaldo.
+            // Mientras tanto, el identificador permanece bloqueado para impedir
+            // que refreshFromCloud restaure visualmente la tarea eliminada.
+            showCloudError(error);
+        }
+    }else{
+        pendingTaskDeletions.delete(taskId);
+    }
+
+    return true;
 }
 
 /* =========================================================
@@ -4274,6 +4331,12 @@ function renderResponsibles(){
                                             title="Editar tarea">
                                             Ver
                                         </button>
+                                        <button
+                                            class="btn small danger"
+                                            onclick="unassignResponsibleFromTask('${task.id}','${responsible.id}')"
+                                            title="Quitar a este responsable de la tarea">
+                                            Quitar
+                                        </button>
                                     </div>
                                 </div>
                                 `;
@@ -4294,6 +4357,43 @@ function renderResponsibles(){
 
     </div>
     `;
+}
+
+function unassignResponsibleFromTask(taskId, responsibleId){
+    const task = tasks.find(t => t.id === taskId);
+    const responsible = responsibles.find(r => r.id === responsibleId);
+
+    if(!task || !responsible){
+        return;
+    }
+
+    if(!taskHasResponsible(task, responsible.name)){
+        return;
+    }
+
+    const firstConfirmation = confirm(
+        `¿Seguro que querés quitar a "${responsible.name}" como responsable de la tarea "${task.name}"?\n\nLa tarea se conservará y únicamente se eliminará esta asignación.`
+    );
+
+    if(!firstConfirmation){
+        return;
+    }
+
+    const secondConfirmation = confirm(
+        `CONFIRMACIÓN FINAL\n\n¿Querés quitar definitivamente a "${responsible.name}" de la tarea "${task.name}"?\n\nLa tarea no se eliminará.`
+    );
+
+    if(!secondConfirmation){
+        return;
+    }
+
+    const remaining = getTaskResponsibleNames(task).filter(
+        name => name !== responsible.name
+    );
+
+    setTaskResponsibleNames(task, remaining);
+    save();
+    render();
 }
 
 function toggleResponsiblePending(responsibleId, button){
@@ -5376,7 +5476,13 @@ function showCalendarTask(taskId){
     const box=document.getElementById("calendarDetail");
     if(!task||!box)return;
     box.innerHTML=`<div class="panel" style="background:var(--card2)">
-        <div class="panel-title"><h2>${escapeHTML(task.name)}</h2><button class="btn small" onclick="editTask('${task.id}')">Editar tarea</button></div>
+        <div class="panel-title">
+            <h2>${escapeHTML(task.name)}</h2>
+            <div class="actions">
+                <button class="btn small" onclick="editTask('${task.id}')">Editar tarea</button>
+                <button class="btn small danger" onclick="deleteTask('${task.id}')">Eliminar tarea</button>
+            </div>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
             <div><span class="muted">Curso</span><br>${escapeHTML(getTaskCourseName(task))}</div>
             <div><span class="muted">Tipo</span><br>${escapeHTML(task.type||"Tarea")}</div>
