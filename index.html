@@ -702,7 +702,69 @@ textarea{
 }
 
 /* CALENDARIO MENSUAL */
-.calendar-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}.calendar-toolbar h2{margin:0;font-size:19px;text-transform:capitalize}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(105px,1fr));border-top:1px solid var(--border);border-left:1px solid var(--border);min-width:760px}.calendar-weekday{padding:10px;text-align:center;color:var(--muted);font-size:12px;font-weight:700;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:#13171d}.calendar-day{min-height:125px;padding:8px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:#171a20}.calendar-day.other{opacity:.35}.calendar-day.today{outline:2px solid var(--accent);outline-offset:-2px}.calendar-number{font-size:12px;color:var(--muted);margin-bottom:7px}.calendar-task{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--accent);background:#222731;color:#fff;border-radius:5px;padding:6px 7px;margin:5px 0;font-size:11px;overflow:hidden}.calendar-task:hover{background:#2a303b}.calendar-task-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calendar-task-meta{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.calendar-scroll{overflow:auto}.calendar-detail{margin-top:16px}.calendar-detail h3{margin-top:0}
+.calendar-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}.calendar-toolbar h2{margin:0;font-size:19px;text-transform:capitalize}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(105px,1fr));border-top:1px solid var(--border);border-left:1px solid var(--border);min-width:760px}.calendar-weekday{padding:10px;text-align:center;color:var(--muted);font-size:12px;font-weight:700;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:#13171d}.calendar-day{min-height:125px;padding:8px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:#171a20}.calendar-day.other{background:#14171c}.calendar-day.other .calendar-number{opacity:.38}.calendar-day.today{outline:2px solid var(--accent);outline-offset:-2px}.calendar-number{font-size:12px;color:var(--muted);margin-bottom:7px}.calendar-task{--task-color:var(--accent);display:block;width:100%;text-align:left;border:1px solid color-mix(in srgb,var(--task-color) 42%,#2a303b);border-left:4px solid var(--task-color);background:linear-gradient(135deg,color-mix(in srgb,var(--task-color) 30%,#20242c),color-mix(in srgb,var(--task-color) 13%,#1b2028));color:#fff;border-radius:6px;padding:6px 7px;margin:5px 0;font-size:11px;overflow:hidden;box-shadow:0 3px 9px color-mix(in srgb,var(--task-color) 12%,transparent)}.calendar-task:hover{background:linear-gradient(135deg,color-mix(in srgb,var(--task-color) 40%,#252a33),color-mix(in srgb,var(--task-color) 19%,#20242c));border-color:color-mix(in srgb,var(--task-color) 62%,#394150);box-shadow:0 5px 14px color-mix(in srgb,var(--task-color) 19%,transparent)}.calendar-task-title{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calendar-task-meta{color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.calendar-day.other .calendar-task{opacity:1}.calendar-scroll{overflow:auto}.calendar-detail{margin-top:16px}.calendar-detail h3{margin-top:0}
+
+/* INTERACCIÓN DIRECTA DEL CALENDARIO */
+.calendar-day{
+    transition:background .14s ease,outline-color .14s ease,box-shadow .14s ease;
+}
+
+.calendar-day.calendar-drag-over{
+    background:color-mix(in srgb,var(--accent) 13%,#171a20);
+    outline:2px dashed color-mix(in srgb,var(--accent) 78%,white);
+    outline-offset:-3px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+}
+
+.calendar-task{
+    cursor:grab;
+    user-select:none;
+    -webkit-user-drag:element;
+    transition:background .14s ease,opacity .14s ease,transform .14s ease,box-shadow .14s ease;
+}
+
+.calendar-task:active{
+    cursor:grabbing;
+}
+
+.calendar-task.calendar-task-dragging{
+    opacity:.78;
+    transform:scale(.98);
+    box-shadow:0 8px 22px rgba(0,0,0,.28);
+}
+
+.calendar-drag-help{
+    margin-bottom:12px;
+    padding:9px 11px;
+    border:1px solid var(--border);
+    border-radius:9px;
+    background:#12161d;
+    color:#aeb7c6;
+    font-size:12px;
+    line-height:1.4;
+}
+
+.calendar-save-toast{
+    position:fixed;
+    right:22px;
+    bottom:22px;
+    z-index:99999;
+    max-width:min(360px,calc(100vw - 32px));
+    padding:11px 14px;
+    border:1px solid color-mix(in srgb,var(--success) 48%,var(--border));
+    border-radius:10px;
+    background:color-mix(in srgb,var(--success) 12%,#151920);
+    color:#dcfce7;
+    box-shadow:0 14px 38px rgba(0,0,0,.34);
+    font-size:13px;
+    font-weight:700;
+    animation:calendarToastIn .16s ease;
+}
+
+@keyframes calendarToastIn{
+    from{opacity:0;transform:translateY(7px)}
+    to{opacity:1;transform:translateY(0)}
+}
 
 /* SELECTOR DE MÚLTIPLES RESPONSABLES */
 .responsible-picker{
@@ -2210,7 +2272,15 @@ let responsibles = JSON.parse(localStorage.getItem(RESPONSIBLE_KEY) || "[]");
 let scheduleEntries = JSON.parse(localStorage.getItem(SCHEDULE_KEY) || "[]");
 let cloudReady = false;
 let cloudSyncTimer = null;
+let cloudSyncInFlight = false;
+let cloudSyncQueued = false;
+let localMutationVersion = 0;
+let lastCloudSyncedMutationVersion = 0;
 const pendingTaskDeletions = new Set();
+
+let calendarDraggingTaskId = null;
+let calendarDragEndedAt = 0;
+let calendarToastTimer = null;
 
 let currentView = "dashboard";
 let editingTaskId = null;
@@ -2245,12 +2315,76 @@ function save(){
     localStorage.setItem(RESPONSIBLE_KEY, JSON.stringify(responsibles));
     localStorage.setItem(SCHEDULE_KEY, JSON.stringify(scheduleEntries));
 
+    // Cada cambio local recibe una versión. Mientras exista una versión local
+    // pendiente, una lectura de la nube no reemplaza el cambio recién realizado.
+    localMutationVersion += 1;
+
     if(cloudReady){
-        clearTimeout(cloudSyncTimer);
-        cloudSyncTimer = setTimeout(() => {
-            syncAllToCloud().catch(showCloudError);
-        }, 150);
+        scheduleCloudSync(40);
     }
+}
+
+function scheduleCloudSync(delay=40){
+    if(!cloudReady) return;
+
+    if(cloudSyncInFlight){
+        cloudSyncQueued = true;
+        return;
+    }
+
+    if(cloudSyncTimer){
+        clearTimeout(cloudSyncTimer);
+    }
+
+    cloudSyncTimer = setTimeout(() => {
+        cloudSyncTimer = null;
+        flushCloudSync();
+    }, delay);
+}
+
+async function flushCloudSync(){
+    if(!cloudReady) return;
+
+    if(cloudSyncInFlight){
+        cloudSyncQueued = true;
+        return;
+    }
+
+    cloudSyncInFlight = true;
+    cloudSyncQueued = false;
+    const syncingVersion = localMutationVersion;
+    let syncSucceeded = false;
+
+    try{
+        await syncAllToCloud();
+        syncSucceeded = true;
+        lastCloudSyncedMutationVersion = Math.max(
+            lastCloudSyncedMutationVersion,
+            syncingVersion
+        );
+    }catch(error){
+        showCloudError(error);
+    }finally{
+        cloudSyncInFlight = false;
+
+        // Si entró otro cambio durante una sincronización exitosa, se envía de inmediato.
+        // Si la nube falló, el cambio queda protegido en local y se reintentará con la
+        // siguiente modificación, sin crear un ciclo de solicitudes fallidas.
+        if(
+            cloudSyncQueued ||
+            (syncSucceeded && localMutationVersion > lastCloudSyncedMutationVersion)
+        ){
+            scheduleCloudSync(syncSucceeded ? 25 : 700);
+        }
+    }
+}
+
+function hasUnsyncedLocalChanges(){
+    return (
+        localMutationVersion > lastCloudSyncedMutationVersion ||
+        cloudSyncInFlight ||
+        !!cloudSyncTimer
+    );
 }
 
 function showCloudError(error){
@@ -2416,6 +2550,7 @@ async function loadCloudData(){
     if(!hasCloudData && hasLocalData){
         ensureResponsiblesFromTasks();
         await syncAllToCloud();
+        lastCloudSyncedMutationVersion = localMutationVersion;
         return;
     }
 
@@ -2442,16 +2577,36 @@ async function loadCloudData(){
     if(responsibleCloud.available && !responsibleCloud.rows.length && responsibles.length){
         await syncResponsiblesToCloudOptional();
     }
+
+    // La carga inicial desde la nube pasa a ser la referencia sincronizada.
+    lastCloudSyncedMutationVersion = localMutationVersion;
 }
 
 async function refreshFromCloud(){
     if(!cloudReady) return;
+
+    // Un cambio local siempre tiene prioridad hasta que su sincronización termine.
+    // Esto elimina el caso donde una lectura atrasada devolvía el estado anterior
+    // y obligaba a guardar la misma modificación por segunda vez.
+    if(hasUnsyncedLocalChanges()) return;
+
+    const versionAtRefreshStart = localMutationVersion;
+
     try{
         const [cloudCourses, cloudTasks] = await Promise.all([
             supabaseRequest("courses?select=*&order=created_at.asc"),
             supabaseRequest("tasks?select=*&order=created_at.asc")
         ]);
         const responsibleCloud = await loadCloudResponsiblesOptional();
+
+        // Si el usuario cambió algo mientras llegaba la respuesta, se descarta
+        // esta lectura para no restaurar una versión anterior de la tarea.
+        if(
+            hasUnsyncedLocalChanges() ||
+            localMutationVersion !== versionAtRefreshStart
+        ){
+            return;
+        }
 
         const nextCourses = (cloudCourses || []).map(courseFromDb);
         const nextTasks = (cloudTasks || [])
@@ -2463,7 +2618,6 @@ async function refreshFromCloud(){
             nextResponsibles = responsibleCloud.rows.map(responsibleFromDb);
         }
 
-        // También se reconocen nombres antiguos o responsables que ya aparezcan en tareas.
         nextTasks.forEach(task => {
             getTaskResponsibleNames(task).forEach(name => {
                 if(name && !nextResponsibles.some(r => r.name.toLowerCase() === name.toLowerCase())){
@@ -2769,7 +2923,7 @@ function render(){
         title.textContent = "Calendario";
 
         subtitle.textContent =
-            "Próximas fechas de entrega.";
+            "Consultá tareas y cambiá su fecha arrastrándolas directamente.";
 
         content.innerHTML = renderCalendar();
     }
@@ -3533,6 +3687,8 @@ document
                     taskNotes.value.trim()
             };
 
+            data.progress = Math.max(0, Math.min(100, Number(data.progress || 0)));
+
             if(data.status === "Completada"){
                 data.progress = 100;
             }
@@ -3544,6 +3700,11 @@ document
                         t => t.id === editingTaskId
                     );
 
+                if(index < 0){
+                    alert("No se encontró la tarea que se intenta actualizar.");
+                    return;
+                }
+
                 tasks[index] = data;
 
             }else{
@@ -3551,6 +3712,8 @@ document
                 tasks.push(data);
             }
 
+            // Persistencia optimista: la interfaz cambia en esta misma acción y
+            // la sincronización queda serializada para impedir retrocesos de estado.
             save();
 
             document
@@ -5429,11 +5592,25 @@ function renderCalendar(){
             .sort((a,b)=>(a.time||"23:59").localeCompare(b.time||"23:59"));
         const other = day.getMonth() !== month ? " other" : "";
         const isToday = day.getFullYear()===today.getFullYear() && day.getMonth()===today.getMonth() && day.getDate()===today.getDate() ? " today" : "";
-        cells += `<div class="calendar-day${other}${isToday}">
+
+        cells += `<div
+            class="calendar-day${other}${isToday}"
+            data-calendar-date="${iso}"
+            ondragover="calendarDragOver(event)"
+            ondragleave="calendarDragLeave(event)"
+            ondrop="dropCalendarTask(event,'${iso}')">
             <div class="calendar-number">${day.getDate()}</div>
             ${dayTasks.map(t=>{
                 const c=getCourse(t.courseId);
-                return `<button class="calendar-task" style="border-left-color:${c?.color||'#7c6df2'}" onclick="showCalendarTask('${t.id}')" title="Ver detalle">
+                return `<button
+                    type="button"
+                    class="calendar-task"
+                    draggable="true"
+                    style="--task-color:${c?.color || getResponsibleColor(getTaskResponsibleNames(t)[0] || "") || '#7c6df2'}"
+                    onclick="handleCalendarTaskClick(event,'${t.id}')"
+                    ondragstart="startCalendarTaskDrag(event,'${t.id}')"
+                    ondragend="endCalendarTaskDrag(event)"
+                    title="Clic: ver detalle · Arrastrar: cambiar fecha">
                     <div class="calendar-task-title">${escapeHTML(t.name)}</div>
                     <div class="calendar-task-meta">${t.time?escapeHTML(t.time)+' · ':''}${escapeHTML(getTaskCourseName(t))}</div>
                 </button>`;
@@ -5447,6 +5624,7 @@ function renderCalendar(){
             <h2>${escapeHTML(monthTitle)}</h2>
             <div style="display:flex;gap:8px"><button class="btn" onclick="goCalendarToday()">Hoy</button><button class="btn" onclick="changeCalendarMonth(1)">Siguiente →</button></div>
         </div>
+        <div class="calendar-drag-help">💡 Un clic abre la información de la tarea. Mantené presionado y arrastrá la tarjeta hacia otro día para cambiar su fecha en una sola acción.</div>
         <div class="calendar-scroll"><div class="calendar-grid">
             ${weekdays.map(w=>`<div class="calendar-weekday">${w}</div>`).join("")}
             ${cells}
@@ -5471,6 +5649,124 @@ function goCalendarToday(){
     render();
 }
 
+function handleCalendarTaskClick(event, taskId){
+    // Al finalizar un arrastre, se ignora el clic residual que ciertos navegadores
+    // generan sobre la tarjeta soltada.
+    if(Date.now() - calendarDragEndedAt < 260){
+        event?.preventDefault();
+        return;
+    }
+    showCalendarTask(taskId);
+}
+
+function startCalendarTaskDrag(event, taskId){
+    const task = tasks.find(item => item.id === taskId);
+    if(!task){
+        event.preventDefault();
+        return;
+    }
+
+    calendarDraggingTaskId = taskId;
+
+    if(event.dataTransfer){
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", taskId);
+    }
+
+    requestAnimationFrame(() => {
+        event.currentTarget?.classList.add("calendar-task-dragging");
+    });
+}
+
+function endCalendarTaskDrag(event){
+    event.currentTarget?.classList.remove("calendar-task-dragging");
+    document.querySelectorAll(".calendar-day.calendar-drag-over").forEach(day => {
+        day.classList.remove("calendar-drag-over");
+    });
+    calendarDraggingTaskId = null;
+    calendarDragEndedAt = Date.now();
+}
+
+function calendarDragOver(event){
+    if(!calendarDraggingTaskId) return;
+    event.preventDefault();
+    if(event.dataTransfer){
+        event.dataTransfer.dropEffect = "move";
+    }
+    const day = event.currentTarget;
+    if(day?.classList.contains("calendar-day")){
+        day.classList.add("calendar-drag-over");
+    }
+}
+
+function calendarDragLeave(event){
+    const day = event.currentTarget;
+    if(!day?.classList.contains("calendar-day")) return;
+
+    // No se apaga el resaltado al atravesar un hijo de la misma celda.
+    if(event.relatedTarget && day.contains(event.relatedTarget)) return;
+    day.classList.remove("calendar-drag-over");
+}
+
+function dropCalendarTask(event, newDate){
+    event.preventDefault();
+    event.stopPropagation();
+
+    const day = event.currentTarget;
+    day?.classList.remove("calendar-drag-over");
+
+    const taskId =
+        event.dataTransfer?.getData("text/plain") ||
+        calendarDraggingTaskId;
+
+    if(!taskId) return;
+
+    moveTaskToCalendarDate(taskId, newDate);
+    calendarDragEndedAt = Date.now();
+    calendarDraggingTaskId = null;
+}
+
+function moveTaskToCalendarDate(taskId, newDate){
+    const task = tasks.find(item => item.id === taskId);
+    if(!task || !newDate) return;
+
+    const previousDate = task.date || "";
+    if(previousDate === newDate){
+        render();
+        return;
+    }
+
+    task.date = newDate;
+    save();
+
+    // Si la tarea se soltó en un día visible de otro mes, el calendario avanza
+    // automáticamente hacia ese mes para confirmar visualmente el movimiento.
+    const target = new Date(newDate + "T12:00:00");
+    if(
+        target.getFullYear() !== calendarCursor.getFullYear() ||
+        target.getMonth() !== calendarCursor.getMonth()
+    ){
+        calendarCursor = new Date(target.getFullYear(), target.getMonth(), 1);
+    }
+
+    render();
+    showCalendarToast(`Fecha actualizada: ${formatDate(newDate)}`);
+}
+
+function showCalendarToast(message){
+    document.querySelectorAll(".calendar-save-toast").forEach(el => el.remove());
+    clearTimeout(calendarToastTimer);
+
+    const toast = document.createElement("div");
+    toast.className = "calendar-save-toast";
+    toast.textContent = message;
+    document.body.appendChild(toast);
+
+    calendarToastTimer = setTimeout(() => {
+        toast.remove();
+    }, 1900);
+}
+
 function showCalendarTask(taskId){
     const task=tasks.find(t=>t.id===taskId);
     const box=document.getElementById("calendarDetail");
@@ -5479,6 +5775,7 @@ function showCalendarTask(taskId){
         <div class="panel-title">
             <h2>${escapeHTML(task.name)}</h2>
             <div class="actions">
+                ${task.status !== "Completada" ? `<button class="btn small" onclick="completeTaskFromCalendar('${task.id}')">✓ Marcar completada</button>` : ""}
                 <button class="btn small" onclick="editTask('${task.id}')">Editar tarea</button>
                 <button class="btn small danger" onclick="deleteTask('${task.id}')">Eliminar tarea</button>
             </div>
@@ -5497,6 +5794,17 @@ function showCalendarTask(taskId){
         ${task.link?`<div style="margin-top:10px"><button class="btn small" onclick="window.open('${escapeHTML(task.link)}','_blank','noopener')">Abrir enlace</button></div>`:""}
     </div>`;
     box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function completeTaskFromCalendar(taskId){
+    const task = tasks.find(item => item.id === taskId);
+    if(!task) return;
+
+    task.status = "Completada";
+    task.progress = 100;
+    save();
+    render();
+    showCalendarToast("Tarea marcada como completada");
 }
 
 /* =========================================================
